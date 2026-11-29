@@ -8,6 +8,7 @@ Self-hosted private retro gaming & duo co-op portal for `https://play.andresptr.
 
 - `AGENTS.md` — Operational context, verification commands, and guardrails for AGY / Codex CLI.
 - `PLAN.md` — Complete architecture evaluation, PostgreSQL isolation analysis, STUN/TURN strategy, and phased deployment guide.
+- `docker-compose.yml` — RomM container service definition (`127.0.0.1:8085:8080`, `1panel-network`, resource caps, healthcheck).
 - `.env.example` — Environment template for RomM container configuration.
 - `config/config.example.yml` — EmulatorJS Netplay & ICE (STUN/TURN) configuration template.
 - `deploy/openresty-play.andresptr.site.conf.example` — 1Panel OpenResty HTTPS reverse proxy snippet with required `COOP`/`COEP` headers.
@@ -21,4 +22,4 @@ Open a dedicated session inside this repo so `AGENTS.md` loads automatically:
 cd /opt/apps/game-coop && agy
 ```
 
-See [PLAN.md](./PLAN.md) before executing deployment steps.
+See [PLAN.md](./PLAN.md) for architecture evaluation, operational reference, and rollback procedures.

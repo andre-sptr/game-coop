@@ -179,11 +179,11 @@ services:
     mem_limit: 1024m
     memswap_limit: 1024m
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/api/heartbeat || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/api/heartbeat > /dev/null || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 45s
+      start_period: 60s
 
 networks:
   1panel-network:
@@ -229,10 +229,10 @@ docker compose logs -f --tail=100 romm
    - `curl -fsSI https://play.andresptr.site` → status `200`/`302`, header `Cross-Origin-Opener-Policy: same-origin` dan `Cross-Origin-Embedder-Policy: require-corp` muncul.
    - Di DevTools Console browser pada halaman game: `self.crossOriginIsolated === true`.
 2. Siapkan 2 cron job harian untuk user `ubuntu` (dijadwalkan terpisah dari backup `bubu-ai` pukul `03:00`):
-   - **Pukul `03:30`** — `scripts/backup.sh`: `pg_dump` database `romm` dari `1Panel-postgresql-3oWY` + arsip `data/assets/` (saves & save states) dan `config/config.yml` ke `backups/` (rotasi 7–14 hari).
+   - **Pukul `03:30`** — `scripts/backup.sh`: `pg_dump` database `romm` dari `1Panel-postgresql-3oWY` + arsip `data/assets/` (saves & save states) dan `config/config.yml` ke `backups/` (rotasi 14 hari, `RETENTION_DAYS=14`).
    - **Pukul `04:00`** — `scripts/refresh-turn.sh`: refresh kredensial Cloudflare TURN 48 jam di `config/config.yml` + restart singkat `romm`.
 3. Setelah semua live & terverifikasi, sinkronkan inventaris sistem:
-   - Tambahkan `play.andresptr.site` (port `127.0.0.1:8085`) ke tabel layanan di `~/.gemini/GEMINI.md`.
+   - Tambahkan `play.andresptr.site` (port `127.0.0.1:8085`) ke tabel layanan di `~/.gemini/GEMINI.md` dan `~/.gemini/VPS-INVENTORY.md`.
    - Tambahkan `[projects."/opt/apps/game-coop"]` (`trust_level = "trusted"`) di `~/.codex/config.toml`.
 
 ---
