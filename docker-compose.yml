@@ -5,6 +5,8 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      WEB_SERVER_CONCURRENCY: "${WEB_SERVER_CONCURRENCY:-2}"
     volumes:
       - ./data/resources:/romm/resources
       - ./data/redis:/redis-data
