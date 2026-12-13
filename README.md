@@ -1,8 +1,8 @@
 # Game Co-Op (`game-coop`)
 
-**Status:** `Deployed — live at https://play.andresptr.site (RomM 5.4.1)`
+**Status:** `Deployed — live at https://play.andresptr.id (RomM 5.4.1)`
 
-Self-hosted private retro gaming & duo co-op portal for `https://play.andresptr.site`, powered by **RomM** and **EmulatorJS**. Designed for single-player story progression with cloud saves and cross-Wi-Fi 2-player co-op Netplay from laptops.
+Self-hosted private retro gaming & duo co-op portal for `https://play.andresptr.id`, powered by **RomM** and **EmulatorJS**. Designed for single-player story progression with cloud saves and cross-Wi-Fi 2-player co-op Netplay from laptops.
 
 ## Directory Structure
 

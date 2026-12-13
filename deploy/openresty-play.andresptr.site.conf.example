@@ -1,4 +1,4 @@
-# Reference 1Panel OpenResty vhost snippet for https://play.andresptr.site
+# Reference 1Panel OpenResty vhost snippet for https://play.andresptr.id
 # Merge into /opt/1panel/apps/openresty/openresty/conf/conf.d/play.andresptr.site.conf
 # after creating the site + ACME SSL certificate in 1Panel.
 #
@@ -9,7 +9,7 @@
 server {
     listen 80;
     listen 443 ssl http2;
-    server_name play.andresptr.site;
+    server_name play.andresptr.id;
 
     # Allow large ROM/ISO uploads via RomM Web UI
     client_max_body_size 0;
@@ -36,10 +36,10 @@ server {
 
     # Required for SharedArrayBuffer (threaded EmulatorJS cores such as PSP/PPSSPP)
     add_header Strict-Transport-Security "max-age=31536000" always;
-    add_header Cross-Origin-Opener-Policy "same-origin" always;
-    add_header Cross-Origin-Embedder-Policy "require-corp" always;
 
     location / {
+        add_header Cross-Origin-Opener-Policy "same-origin" always;
+        add_header Cross-Origin-Embedder-Policy "require-corp" always;
         proxy_pass http://127.0.0.1:8085;
         proxy_http_version 1.1;
         proxy_set_header Host $host;

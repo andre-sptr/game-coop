@@ -1,7 +1,7 @@
 # Rencana Deployment `game-coop` (RomM + EmulatorJS)
 
-**Status:** `Deployed — live & terverifikasi di https://play.andresptr.site (RomM 5.4.1, PostgreSQL 18.7, Cloudflare TURN)`
-**Target Domain:** `https://play.andresptr.site`
+**Status:** `Deployed — live & terverifikasi di https://play.andresptr.id (RomM 5.4.1, PostgreSQL 18.7, Cloudflare TURN)`
+**Target Domain:** `https://play.andresptr.id`
 **Lokasi Proyek:** `/opt/apps/game-coop`
 
 Dokumen ini adalah rencana teknis final untuk men-deploy **RomM + EmulatorJS** sebagai portal *story single-player* dan *couple duo co-op* via browser laptop di VPS `VM-14-216-ubuntu` secara aman tanpa mengganggu layanan produksi yang sudah berjalan.
@@ -14,7 +14,7 @@ Hasil audit live server (`VM-14-216-ubuntu`) yang menjadi dasar rencana ini:
 
 | Parameter | Kondisi Terverifikasi | Catatan Implementasi |
 | --- | --- | --- |
-| **DNS Subdomain** | `play.andresptr.site` → `43.156.91.169` (sama dengan `andresptr.site`) | DNS tetap di **Hostinger**; siap SSL ACME via 1Panel OpenResty |
+| **DNS Subdomain** | `play.andresptr.id` → `43.156.91.169` (sama dengan `andresptr.id`) | DNS tetap di **Hostinger**; siap SSL ACME via 1Panel OpenResty |
 | **CPU** | `2 vCPU` Intel Xeon Platinum 8255C @ `2.50 GHz` (tanpa GPU) | Emulasi berjalan di browser laptop; beban CPU VPS rendah |
 | **RAM** | `7.5 GiB` total, **`5.6 GiB` tersedia** | Headroom lega untuk batas container `1024 MiB` |
 | **Disk (`/dev/vda2`)** | `79 GiB` total, `31 GiB` terpakai (41%), **`45 GiB` tersedia** | Alokasi library game ditargetkan `15–20 GiB` (jaga ≥20 GiB free) |
@@ -25,7 +25,7 @@ Hasil audit live server (`VM-14-216-ubuntu`) yang menjadi dasar rencana ini:
 
 | Aspek | Keputusan Final | Fallback (Jika Diperlukan) |
 | --- | --- | --- |
-| **Domain & Proxy** | `https://play.andresptr.site` via 1Panel OpenResty (SSL + `COOP`/`COEP` + WSS) | — |
+| **Domain & Proxy** | `https://play.andresptr.id` via 1Panel OpenResty (SSL + `COOP`/`COEP` + WSS) | — |
 | **Database** | Numpang di `1Panel-postgresql-3oWY` (DB & role khusus `romm`, non-superuser) | Container terpisah `mariadb:11` (`512m` RAM) |
 | **Netplay Beda Wi-Fi** | **Opsi A — Cloudflare Realtime TURN** + auto-refresh harian (`scripts/refresh-turn.sh`) | Metered.ca Free Tier (statis permanen) atau self-hosted `coturn` |
 | **Metadata Cover & Sinopsis** | **Hasheous** (`HASHEOUS_API_ENABLED=true`, tanpa akun) + **ScreenScraper** (akun email gratis di `screenscraper.fr`, tanpa 2FA SMS) | Hasheous saja langsung jalan tanpa registrasi |
@@ -63,7 +63,7 @@ Hasil audit live server (`VM-14-216-ubuntu`) yang menjadi dasar rencana ini:
                          |
                          v
           1Panel OpenResty (`1Panel-openresty-NKAT`)
-            - Domain: play.andresptr.site (ACME TLS)
+            - Domain: play.andresptr.id (ACME TLS)
             - Headers: COOP=same-origin, COEP=require-corp
             - WebSocket Upgrade + client_max_body_size 0
                          |
@@ -201,7 +201,7 @@ docker compose logs -f --tail=100 romm
 
 ### Phase 4: Reverse Proxy 1Panel OpenResty + SSL + Header Wajib
 1. Di **1Panel → Websites → Create Website** (Reverse Proxy):
-   - Domain: `play.andresptr.site`
+   - Domain: `play.andresptr.id`
    - Proxy target: `http://127.0.0.1:8085`
    - Terbitkan sertifikat SSL **ACME / Let's Encrypt** dan aktifkan Force HTTPS.
 2. Gabungkan aturan dari [deploy/openresty-play.andresptr.site.conf.example](./deploy/openresty-play.andresptr.site.conf.example) ke `/opt/1panel/apps/openresty/openresty/conf/conf.d/play.andresptr.site.conf`:
@@ -215,7 +215,7 @@ docker compose logs -f --tail=100 romm
    ```
 
 ### Phase 5: Onboarding Akun Privat, Tes Metadata & Uji Coba Duo Lintas Wi-Fi
-1. Buka `https://play.andresptr.site` → buat **akun admin** Anda lalu **matikan registrasi publik** (`Disable registration`) agar portal tetap privat.
+1. Buka `https://play.andresptr.id` → buat **akun admin** Anda lalu **matikan registrasi publik** (`Disable registration`) agar portal tetap privat.
 2. Buat **akun kedua** untuk pasangan Anda melalui menu admin.
 3. Unggah 1 ROM homebrew/gratis legal (mis. *Micro Mages* demo NES atau *Goodboy Galaxy* demo GBA) dan klik **Scan**:
    - Pastikan metadata cover/deskripsi dari **Hasheous / ScreenScraper** muncul normal di web UI.
@@ -226,13 +226,13 @@ docker compose logs -f --tail=100 romm
 1. Jalankan seluruh checklist verifikasi:
    - `ss -tlnp | grep 8085` → hanya `127.0.0.1:8085` (bukan `0.0.0.0`).
    - `docker stats --no-stream` → `romm` dan layanan produksi lain stabil dalam batas wajar.
-   - `curl -fsSI https://play.andresptr.site` → status `200`/`302`, header `Cross-Origin-Opener-Policy: same-origin` dan `Cross-Origin-Embedder-Policy: require-corp` muncul.
+   - `curl -fsSI https://play.andresptr.id` → status `200`/`302`, header `Cross-Origin-Opener-Policy: same-origin` dan `Cross-Origin-Embedder-Policy: require-corp` muncul.
    - Di DevTools Console browser pada halaman game: `self.crossOriginIsolated === true`.
 2. Siapkan 2 cron job harian untuk user `ubuntu` (dijadwalkan terpisah dari backup `bubu-ai` pukul `03:00`):
    - **Pukul `03:30`** — `scripts/backup.sh`: `pg_dump` database `romm` dari `1Panel-postgresql-3oWY` + arsip `data/assets/` (saves & save states) dan `config/config.yml` ke `backups/` (rotasi 14 hari, `RETENTION_DAYS=14`).
    - **Pukul `04:00`** — `scripts/refresh-turn.sh`: refresh kredensial Cloudflare TURN 48 jam di `config/config.yml` + restart singkat `romm`.
 3. Setelah semua live & terverifikasi, sinkronkan inventaris sistem:
-   - Tambahkan `play.andresptr.site` (port `127.0.0.1:8085`) ke tabel layanan di `~/.gemini/GEMINI.md` dan `~/.gemini/VPS-INVENTORY.md`.
+   - Tambahkan `play.andresptr.id` (port `127.0.0.1:8085`) ke tabel layanan di `~/.gemini/GEMINI.md` dan `~/.gemini/VPS-INVENTORY.md`.
    - Tambahkan `[projects."/opt/apps/game-coop"]` (`trust_level = "trusted"`) di `~/.codex/config.toml`.
 
 ---
@@ -242,7 +242,7 @@ docker compose logs -f --tail=100 romm
 - **Rollback Bersih (Batal Hosting)**:
   1. `cd /opt/apps/game-coop && docker compose down`
   2. Hapus cron `backup.sh` dan `refresh-turn.sh`.
-  3. Hapus site `play.andresptr.site` di 1Panel OpenResty.
+  3. Hapus site `play.andresptr.id` di 1Panel OpenResty.
   4. Drop database `romm` dan role `romm` di 1Panel PostgreSQL (layanan lain tidak tersentuh).
 - **Fallback TURN Tanpa Kartu / Tanpa Cron (Metered.ca)**:
   1. Ganti blok `ice_servers` di `config/config.yml` ke konfigurasi statis Metered.ca (lihat komentar di `config/config.example.yml`).
