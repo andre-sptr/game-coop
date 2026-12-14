@@ -4,7 +4,7 @@
 **Target Domain:** `https://play.andresptr.id`
 **Lokasi Proyek:** `/opt/apps/game-coop`
 
-Dokumen ini adalah rencana teknis final untuk men-deploy **RomM + EmulatorJS** sebagai portal *story single-player* dan *couple duo co-op* via browser laptop di VPS `VM-14-216-ubuntu` secara aman tanpa mengganggu layanan produksi yang sudah berjalan.
+Dokumen ini merekam keputusan dan hasil audit **saat instalasi awal**. Kapasitas VPS, port terpakai dan alamat internal dapat berubah. Untuk operasi rutin gunakan [README](README.md) dan [panduan operasional](AGENTS.md). Lewati langkah pembuatan database, penulisan konfigurasi, dan pendaftaran cron pada instalasi yang sudah berjalan.
 
 ---
 
@@ -105,12 +105,12 @@ POST https://rtc.live.cloudflare.com/v1/turn/keys/$CLOUDFLARE_TURN_KEY_ID/creden
 
 Masa berlaku maksimal (`ttl`) adalah **48 jam (`172800` detik)** — tidak ada kredensial statis permanen. Jika kredensial kedaluwarsa, sesi Netplay baru akan gagal terhubung tanpa error yang jelas di UI.
 
-**Solusi yang akan dibuat saat deployment (`scripts/refresh-turn.sh`):**
+**Implementasi [refresh-turn.sh](scripts/refresh-turn.sh)**
 1. Membaca `CLOUDFLARE_TURN_KEY_ID` dan `CLOUDFLARE_TURN_API_TOKEN` dari `.env` (tanpa mencetak secret ke stdout/log).
 2. Memanggil API Cloudflare Realtime TURN dengan `{"ttl": 172800}` (48 jam) menggunakan `curl` dan mem-parsing `iceServers` dengan `jq`.
 3. Menulis `config/config.yml` baru secara atomik (`chmod 600`) dengan blok `emulatorjs.netplay` (hanya jika response API valid dan tidak kosong, sehingga config lama tidak rusak bila API gangguan).
-4. Melakukan restart singkat `docker compose restart romm` agar RomM memuat kredensial segar.
-5. Dijadwalkan via **cron harian pukul `04:00`** → kredensial selalu memiliki sisa masa berlaku minimal **24 jam**.
+4. Jika RomM sedang berjalan, skrip me-restart container kecuali opsi `--no-restart` diberikan. Minta konfirmasi sebelum restart manual di produksi.
+5. Dijadwalkan via **cron harian pukul `04:00`** dengan TTL 48 jam. Periksa log jika tugas gagal karena kredensial lama tetap bisa kedaluwarsa.
 
 > **Catatan Transparan (Fallback Tanpa Kartu):** Beberapa akun baru Cloudflare Realtime meminta metode pembayaran terverifikasi (untuk proteksi overage di atas kuota gratis 1 TB/bulan). Jika Anda menemui prompt tersebut dan tidak ingin menautkan kartu, kita bisa langsung memakai **Metered.ca Free Tier** sebagai *drop-in fallback* (kredensial statis permanen, tanpa cron, cukup salin ke `config/config.yml`), atau self-hosted **`coturn`** sebagai opsi cadangan.
 
@@ -155,40 +155,7 @@ Masa berlaku maksimal (`ttl`) adalah **48 jam (`172800` detik)** — tidak ada k
 6. Buat dan jalankan `scripts/refresh-turn.sh` untuk menghasilkan `config/config.yml` awal (`chmod 600`) sebelum container dijalankan.
 
 ### Phase 3: Setup `docker-compose.yml` & Uji Boot Awal
-Tambahkan `/opt/apps/game-coop/docker-compose.yml` dengan referensi berikut:
-
-```yaml
-services:
-  romm:
-    image: rommapp/romm:${ROMM_IMAGE_TAG}
-    container_name: romm
-    restart: unless-stopped
-    env_file:
-      - .env
-    volumes:
-      - ./data/resources:/romm/resources
-      - ./data/redis:/redis-data
-      - ./data/library:/romm/library
-      - ./data/assets:/romm/assets
-      - ./config:/romm/config
-    ports:
-      - "127.0.0.1:8085:8080"
-    networks:
-      - 1panel-network
-    cpus: "1.0"
-    mem_limit: 1024m
-    memswap_limit: 1024m
-    healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/api/heartbeat > /dev/null || exit 1"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 60s
-
-networks:
-  1panel-network:
-    external: true
-```
+Gunakan [docker-compose.yml](docker-compose.yml) dari repo dengan nilai variabel sesuai [.env.example](.env.example). Compose meneruskan `127.0.0.1:8085` ke port `8080` container dan menetapkan `WEB_SERVER_CONCURRENCY` ke `2` jika belum dikonfigurasi.
 
 Jalankan dan pantau log migrasi database pada PostgreSQL 18.7:
 ```bash
